@@ -1,4 +1,5 @@
 # ONDE LIGA TUDO E INICIA O SERVIDOR
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +28,33 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],  # inclui o cabeçalho Authorization do token
 )
+
+# ---------- Prefixo do endereço (só no servidor) ----------
+# No Alwaysdata o site fica em /ingles-express e o pedido chega com esse
+# prefixo. Este trecho o remove antes de procurar a rota.
+# No computador a variável PREFIXO_URL não existe, então nada muda.
+PREFIXO_URL = os.getenv("PREFIXO_URL", "").rstrip("/")
+
+
+class RemoverPrefixo:
+    def __init__(self, app, prefixo):
+        self.app = app
+        self.prefixo = prefixo
+
+    async def __call__(self, scope, receive, send):
+        if self.prefixo and scope["type"] in ("http", "websocket"):
+            caminho = scope["path"]
+            if caminho == self.prefixo or caminho.startswith(self.prefixo + "/"):
+                scope = dict(scope)
+                scope["path"] = caminho[len(self.prefixo):] or "/"
+                bruto = scope.get("raw_path")
+                if bruto and bruto.startswith(self.prefixo.encode()):
+                    scope["raw_path"] = bruto[len(self.prefixo):] or b"/"
+        await self.app(scope, receive, send)
+
+
+if PREFIXO_URL:
+    app.add_middleware(RemoverPrefixo, prefixo=PREFIXO_URL)
 
 # 1º: as rotas da API
 app.include_router(autenticacao.router)
