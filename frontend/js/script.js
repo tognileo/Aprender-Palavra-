@@ -2,8 +2,13 @@
 // (falar com a API, guardar o token e sair)
 
 // Endereço da API. Quando publicar o site, troque pelo endereço do servidor.
-const ENDERECO_API = "http://127.0.0.1:8000";
-
+// No computador, com as telas na porta 5500, a API está na porta 8000.
+// Nos outros casos, o próprio FastAPI entrega as telas: a API fica no
+// mesmo endereço da página (inclusive no caminho /aprender-palavras).
+const ENDERECO_API =
+  window.location.port === "5500"
+    ? "http://127.0.0.1:8000"
+    : new URL(".", window.location.href).href.replace(/\/$/, "");
 // ---------- Token de login (guardado no navegador) ----------
 
 function guardarLogin(token, nome) {

@@ -8,10 +8,18 @@ const numeroGrupo = document.getElementById("numero-grupo");
 document.getElementById("saudacao").textContent = "Olá, " + pegarNome();
 document.getElementById("botao-sair").addEventListener("click", sair);
 
-// Lê o id do grupo no endereço (direcao.html?grupo=3)
-const grupoId = Number(new URLSearchParams(window.location.search).get("grupo"));
+// Lê o grupo no endereço: um número (direcao.html?grupo=3)
+// ou "todos" para o modo global (direcao.html?grupo=todos)
+const grupoEscolhido = new URLSearchParams(window.location.search).get("grupo");
+const modoGlobal = grupoEscolhido === "todos";
+const grupoId = Number(grupoEscolhido);
 
 async function iniciar() {
+  if (modoGlobal) {
+    numeroGrupo.textContent = "Todos os grupos";
+    return;
+  }
+
   const resposta = await chamarApi("/grupos");
 
   if (!resposta.ok) {
@@ -36,6 +44,6 @@ iniciar();
 // Botões "Começar": abrem o jogo levando o grupo e a direção no endereço
 document.querySelectorAll(".botao-comecar").forEach((botao) => {
   botao.addEventListener("click", () => {
-    window.location.href = "jogo.html?grupo=" + grupoId + "&direcao=" + botao.dataset.direcao;
+    window.location.href = "jogo.html?grupo=" + grupoEscolhido + "&direcao=" + botao.dataset.direcao;
   });
 });

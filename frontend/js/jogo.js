@@ -19,7 +19,9 @@ document.getElementById("saudacao").textContent = "Olá, " + pegarNome();
 document.getElementById("botao-sair").addEventListener("click", sair);
 
 // Lê o grupo e a direção no endereço (jogo.html?grupo=3&direcao=en-pt)
+// grupo=todos é o modo global
 const parametros = new URLSearchParams(window.location.search);
+const modoGlobal = parametros.get("grupo") === "todos";
 const grupoId = Number(parametros.get("grupo"));
 const inglesParaPortugues = parametros.get("direcao") !== "pt-en";
 
@@ -27,7 +29,7 @@ const inglesParaPortugues = parametros.get("direcao") !== "pt-en";
 const campoPergunta = inglesParaPortugues ? "ingles" : "portugues";
 const campoResposta = inglesParaPortugues ? "portugues" : "ingles";
 
-let expressoes = [];  // todas do grupo (memorizadas ou não)
+let expressoes = [];  // todas as do jogo (memorizadas ou não)
 let fila = [];        // as que ainda não foram perguntadas nesta rodada
 let atual = null;     // a expressão da pergunta que está na tela
 
@@ -41,17 +43,27 @@ function embaralhar(lista) {
   return copia;
 }
 
-// A certa + até 3 erradas do mesmo grupo, sem textos repetidos
+// Ignora maiúsculas e pontuação: "Thank you." e "thank you" são iguais
+function simplificar(texto) {
+  return texto.toLowerCase().replace(/[.,!?;:]/g, "").trim();
+}
+
+// A certa + até 3 erradas, sem textos repetidos
 function montarAlternativas(certa) {
-  const usados = new Set([certa[campoResposta]]);
+  const usados = new Set([simplificar(certa[campoResposta])]);
   const erradas = [];
 
-  for (const outra of embaralhar(expressoes)) {
+  // Primeiro tenta erradas do mesmo grupo da certa (assuntos parecidos).
+  // Só se faltar, usa as de outros grupos (acontece apenas no modo global)
+  const doMesmoGrupo = expressoes.filter((e) => e.grupoId === certa.grupoId);
+  const deOutros = expressoes.filter((e) => e.grupoId !== certa.grupoId);
+
+  for (const outra of [...embaralhar(doMesmoGrupo), ...embaralhar(deOutros)]) {
     if (erradas.length === 3) break;
     // Mesma pergunta em outra linha seria uma segunda resposta certa
-    if (outra[campoPergunta] === certa[campoPergunta]) continue;
-    if (usados.has(outra[campoResposta])) continue;
-    usados.add(outra[campoResposta]);
+    if (simplificar(outra[campoPergunta]) === simplificar(certa[campoPergunta])) continue;
+    if (usados.has(simplificar(outra[campoResposta]))) continue;
+    usados.add(simplificar(outra[campoResposta]));
     erradas.push(outra);
   }
 
@@ -122,6 +134,25 @@ function responder(escolhido) {
   rodape.hidden = false;
 }
 
+// Busca as expressões dos grupos pedidos e junta tudo numa lista só.
+// Cada uma fica marcada com o grupo de onde veio.
+async function buscarExpressoes(grupos) {
+  const respostas = await Promise.all(
+    grupos.map((grupo) => chamarApi("/grupos/" + grupo.id + "/expressoes"))
+  );
+
+  // Se um grupo falhar, não começa o jogo pela metade
+  const comErro = respostas.find((resposta) => !resposta.ok);
+  if (comErro) {
+    return { erro: mensagemDeErro(comErro) };
+  }
+
+  const todas = respostas.flatMap((resposta, i) =>
+    resposta.dados.map((e) => ({ ...e, grupoId: grupos[i].id }))
+  );
+  return { todas: todas };
+}
+
 async function iniciar() {
   const respostaGrupos = await chamarApi("/grupos");
 
@@ -131,23 +162,31 @@ async function iniciar() {
     return;
   }
 
-  const posicao = respostaGrupos.dados.findIndex((grupo) => grupo.id === grupoId);
-  if (posicao === -1) {
-    window.location.href = "minigames.html";
-    return;
+  // A API só devolve o Básico e os grupos do nicho da pessoa
+  let gruposDoJogo = respostaGrupos.dados;
+  let titulo = "Todos os grupos";
+
+  if (!modoGlobal) {
+    const posicao = gruposDoJogo.findIndex((grupo) => grupo.id === grupoId);
+    if (posicao === -1) {
+      window.location.href = "minigames.html";
+      return;
+    }
+    gruposDoJogo = [gruposDoJogo[posicao]];
+    titulo = "Grupo " + (posicao + 1);
   }
 
   const direcao = inglesParaPortugues ? "Inglês para português" : "Português para inglês";
-  etiquetaJogo.textContent = "Grupo " + (posicao + 1) + " · " + direcao;
+  etiquetaJogo.textContent = titulo + " · " + direcao;
 
-  const resposta = await chamarApi("/grupos/" + grupoId + "/expressoes");
+  const resultado = await buscarExpressoes(gruposDoJogo);
 
-  if (!resposta.ok || resposta.dados.length === 0) {
-    areaMensagem.textContent = resposta.ok ? "Este grupo não tem expressões." : mensagemDeErro(resposta);
+  if (resultado.erro || resultado.todas.length === 0) {
+    areaMensagem.textContent = resultado.erro || "Não há expressões para jogar.";
     return;
   }
 
-  expressoes = resposta.dados;
+  expressoes = resultado.todas;
   areaJogo.hidden = false;
   mostrarPergunta();
 }

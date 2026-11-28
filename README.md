@@ -1,4 +1,4 @@
-# Aprender Palavras
+# Inglês Express
 
 Site para aprender, em pouco tempo, as principais expressões em inglês americano
 para quem precisa viajar com urgência. Projeto do curso Jovem Programador.
@@ -9,12 +9,16 @@ Foi feito para telas de computador (referência: 1440x900).
 
 - **Cadastro e login.** No cadastro, a pessoa escolhe o motivo da viagem
   (Férias ou Atleta em competição no exterior). Essa escolha não pode ser trocada.
-- **Estudo.** Começa no grupo Básico. As setas trocam de grupo. Cada expressão
+- **Estudo.** Começa no grupo Básico. As setas ou a lista de grupos
+  trocam de grupo, e os grupos com todas as expressões memorizadas aparecem riscados. Cada expressão
   mostra o inglês, a pronúncia escrita em português e a tradução. A pessoa separa
-  as expressões entre "Para estudar" e "Já memorizadas".
-- **Minigames.** A pessoa escolhe o grupo e a direção (inglês para português ou
+  as expressões entre "Para estudar" e "Já memorizadas". O botão "Já memorizei tudo"
+  (aba "Para estudar") e o "Esqueci tudo" (aba "Já memorizadas", com confirmação)
+  movem o grupo inteiro de uma vez.
+- **Minigames.** A pessoa escolhe um grupo (ou "Todos os grupos", que mistura as
+  frases do Básico e do nicho dela) e a direção (inglês para português ou
   português para inglês) e responde perguntas de alternativas. O jogo continua até
-  ela sair, usa todas as expressões do grupo e não muda as abas do estudo.
+  ela sair, usa todas as expressões escolhidas e não muda as abas do estudo.
 
 São 400 expressões: 50 do grupo Básico, 150 de Férias e 200 de Atleta.
 

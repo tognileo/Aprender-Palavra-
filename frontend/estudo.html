@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Estudo | Aprender Palavras</title>
+  <title>Estudo | Inglês Express</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
 </head>
 <body>
   <header class="topo">
-    <span class="topo-marca">Aprender Palavras</span>
+    <span class="topo-marca">Inglês Express</span>
     <nav class="topo-menu">
       <a class="ativo" href="estudo.html">Estudar</a>
       <a href="minigames.html">Minigames</a>
@@ -20,25 +20,42 @@
     </nav>
   </header>
 
-  <main class="estudo">
-    <div class="navegacao-grupo">
-      <button type="button" class="seta" id="seta-voltar" aria-label="Grupo anterior" disabled>&#8249;</button>
-      <div class="titulo-grupo">
-        <p id="numero-grupo"></p>
-        <h1 id="nome-grupo">Carregando...</h1>
+  <div class="estudo">
+    <aside class="lista-grupos">
+      <h3>Seus grupos</h3>
+      <ul id="lista-grupos"></ul>
+      <p class="nota-lista"><s>Grupo riscado</s> = você já memorizou todas as expressões dele.</p>
+    </aside>
+
+    <main>
+      <div class="navegacao-grupo">
+        <button type="button" class="seta" id="seta-voltar" aria-label="Grupo anterior" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="titulo-grupo">
+          <p id="numero-grupo"></p>
+          <h1 id="nome-grupo">Carregando...</h1>
+        </div>
+        <button type="button" class="seta" id="seta-avancar" aria-label="Próximo grupo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
       </div>
-      <button type="button" class="seta" id="seta-avancar" aria-label="Próximo grupo" disabled>&#8250;</button>
-    </div>
 
-    <div class="abas">
-      <button type="button" class="aba ativa" id="aba-estudar">Para estudar</button>
-      <button type="button" class="aba" id="aba-memorizadas">Já memorizadas</button>
-    </div>
+      <div class="abas">
+        <button type="button" class="aba ativa" id="aba-estudar">Para estudar</button>
+        <button type="button" class="aba" id="aba-memorizadas">Já memorizadas</button>
+      </div>
 
-    <div class="mensagem erro" id="mensagem" role="alert"></div>
+      <div class="acoes-grupo">
+        <button type="button" class="botao-contorno" id="botao-memorizar-tudo" disabled>Já memorizei tudo</button>
+        <button type="button" class="botao-contorno" id="botao-esquecer-tudo" disabled hidden>Esqueci tudo</button>
+      </div>
 
-    <div id="lista"></div>
-  </main>
+      <div class="mensagem erro" id="mensagem" role="alert"></div>
+
+      <div id="lista"></div>
+    </main>
+  </div>
 
   <script src="js/script.js"></script>
   <script src="js/estudo.js"></script>

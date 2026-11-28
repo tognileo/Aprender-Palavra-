@@ -47,3 +47,21 @@ def desmemorizar(
     usuario: Usuario = Depends(get_usuario_atual),
 ):
     controlador.desmemorizar(db, usuario, expressao_id)
+
+
+@router.post("/grupos/{grupo_id}/memorizar", status_code=status.HTTP_204_NO_CONTENT)
+def memorizar_grupo(
+    grupo_id: int,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_usuario_atual),
+):
+    controlador.memorizar_grupo(db, usuario, grupo_id)
+
+
+@router.delete("/grupos/{grupo_id}/memorizar", status_code=status.HTTP_204_NO_CONTENT)
+def desmemorizar_grupo(
+    grupo_id: int,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_usuario_atual),
+):
+    controlador.desmemorizar_grupo(db, usuario, grupo_id)

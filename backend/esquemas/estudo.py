@@ -14,8 +14,7 @@ class GrupoSaida(BaseModel):
     id: int
     nome: str
     ordem: int
-
-    model_config = {"from_attributes": True}
+    completo: bool  # True = todas as expressões já memorizadas (nome riscado)
 
 
 class ExpressaoSaida(BaseModel):

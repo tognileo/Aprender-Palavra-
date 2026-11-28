@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,13 +12,41 @@ def listar_nichos(db: Session):
 
 
 def listar_grupos(db: Session, usuario: Usuario):
-    """O Básico (nicho vazio) e os grupos do nicho da pessoa, na ordem."""
-    return (
+    """O Básico (nicho vazio) e os grupos do nicho da pessoa, na ordem,
+    com a marca dos grupos em que ela já memorizou tudo."""
+    grupos = (
         db.query(Grupo)
         .filter(or_(Grupo.nicho_id.is_(None), Grupo.nicho_id == usuario.nicho_id))
         .order_by(Grupo.ordem)
         .all()
     )
+
+    # Uma consulta só: para cada grupo, quantas expressões existem
+    # e quantas delas esta pessoa já memorizou
+    contagens = (
+        db.query(
+            Expressao.grupo_id,
+            func.count(Expressao.id),
+            func.count(Memorizada.expressao_id),  # só conta as memorizadas
+        )
+        .outerjoin(
+            Memorizada,
+            and_(
+                Memorizada.expressao_id == Expressao.id,
+                Memorizada.usuario_id == usuario.id,
+            ),
+        )
+        .group_by(Expressao.grupo_id)
+        .all()
+    )
+    # Completo = as duas quantidades são iguais.
+    # Grupo sem expressões não aparece nas contagens, então não é riscado.
+    completos = {grupo_id for grupo_id, total, memorizadas in contagens if total == memorizadas}
+
+    return [
+        {"id": g.id, "nome": g.nome, "ordem": g.ordem, "completo": g.id in completos}
+        for g in grupos
+    ]
 
 
 def _buscar_grupo_permitido(db: Session, usuario: Usuario, grupo_id: int) -> Grupo:
@@ -101,4 +129,37 @@ def desmemorizar(db: Session, usuario: Usuario, expressao_id: int) -> None:
     db.query(Memorizada).filter(
         Memorizada.usuario_id == usuario.id, Memorizada.expressao_id == expressao_id
     ).delete()
+    db.commit()
+
+
+def memorizar_grupo(db: Session, usuario: Usuario, grupo_id: int) -> None:
+    """Botão 'Já memorizei tudo': cria as linhas que faltam em memorizadas."""
+    _buscar_grupo_permitido(db, usuario, grupo_id)
+
+    ids_do_grupo = db.query(Expressao.id).filter(Expressao.grupo_id == grupo_id).all()
+    ja_memorizadas = {
+        linha.expressao_id
+        for linha in db.query(Memorizada.expressao_id).filter(Memorizada.usuario_id == usuario.id)
+    }
+    db.add_all(
+        Memorizada(usuario_id=usuario.id, expressao_id=linha.id)
+        for linha in ids_do_grupo
+        if linha.id not in ja_memorizadas
+    )
+    try:
+        db.commit()  # grava todas juntas: ou entram todas, ou nenhuma
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Não foi possível salvar. Tente de novo.")
+
+
+def desmemorizar_grupo(db: Session, usuario: Usuario, grupo_id: int) -> None:
+    """Botão 'Esqueci tudo': apaga as marcações desta pessoa só neste grupo."""
+    _buscar_grupo_permitido(db, usuario, grupo_id)
+
+    ids_do_grupo = select(Expressao.id).where(Expressao.grupo_id == grupo_id)
+    db.query(Memorizada).filter(
+        Memorizada.usuario_id == usuario.id,
+        Memorizada.expressao_id.in_(ids_do_grupo),
+    ).delete(synchronize_session=False)
     db.commit()
